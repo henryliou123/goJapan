@@ -388,7 +388,7 @@ dialog{border-radius:22px;box-shadow:0 30px 80px -20px #0008}
 {
 const CITY={sapporo:'札幌',fukuoka:'福岡'};
 const CATS=['景點','餐飲','購物','溫泉','住宿','交通','其他'];
-const TRS=['','步行','地鐵','JR','市電','巴士','計程車','租車','飛機','其他'];
+const TRS=['','步行','地鐵','JR','市電','巴士','計程車','開車','租車','飛機','其他'];
 const GZ=[
 ['新千歲機場','sapporo',42.7752,141.6923,'交通'],['札幌站','sapporo',43.0687,141.3508,'交通'],['大通公園','sapporo',43.0603,141.3480,'景點'],['札幌電視塔','sapporo',43.0611,141.3564,'景點'],['札幌市時計台','sapporo',43.0626,141.3536,'景點'],['北海道廳舊本廳舍（紅磚廳舍）','sapporo',43.0637,141.3480,'景點'],['二條市場','sapporo',43.0572,141.3577,'餐飲'],['狸小路商店街','sapporo',43.0575,141.3530,'購物'],['薄野','sapporo',43.0553,141.3532,'餐飲'],['札幌場外市場','sapporo',43.0660,141.3333,'餐飲'],['北海道大學','sapporo',43.0770,141.3410,'景點'],['札幌啤酒博物館','sapporo',43.0716,141.3689,'景點'],['白色戀人公園','sapporo',43.0888,141.2717,'景點'],['北海道神宮','sapporo',43.0543,141.3075,'景點'],['圓山動物園','sapporo',43.0510,141.3040,'景點'],['藻岩山纜車（山麓站）','sapporo',43.0363,141.3220,'景點'],['大倉山跳台競技場','sapporo',43.0503,141.2908,'景點'],['莫埃來沼公園','sapporo',43.1229,141.4289,'景點'],['札幌巨蛋','sapporo',43.0151,141.4096,'景點'],['定山溪溫泉','sapporo',42.9678,141.1625,'溫泉'],['小樽站','sapporo',43.1977,140.9937,'交通'],['小樽運河','sapporo',43.1990,141.0020,'景點'],['小樽堺町通','sapporo',43.1923,141.0045,'購物'],['小樽音樂盒堂','sapporo',43.1907,141.0058,'購物'],['北廣島 ES CON Field','sapporo',42.9896,141.5513,'景點'],['三井 Outlet Park 札幌北廣島','sapporo',42.9887,141.5569,'購物'],
 ['福岡機場（國內線）','fukuoka',33.5853,130.4507,'交通'],['福岡機場（國際線）','fukuoka',33.5845,130.4610,'交通'],['博多站','fukuoka',33.5903,130.4207,'交通'],['天神','fukuoka',33.5914,130.3989,'購物'],['中洲屋台','fukuoka',33.5918,130.4060,'餐飲'],['櫛田神社','fukuoka',33.5930,130.4106,'景點'],['博多運河城','fukuoka',33.5898,130.4110,'購物'],['柳橋連合市場','fukuoka',33.5863,130.4033,'餐飲'],['大濠公園','fukuoka',33.5862,130.3765,'景點'],['福岡城跡','fukuoka',33.5844,130.3830,'景點'],['福岡塔','fukuoka',33.5933,130.3515,'景點'],['百道濱海濱公園','fukuoka',33.5950,130.3530,'景點'],['福岡 PayPay 巨蛋','fukuoka',33.5954,130.3622,'景點'],['太宰府天滿宮','fukuoka',33.5215,130.5347,'景點'],['九州國立博物館','fukuoka',33.5183,130.5385,'景點'],['糸島 櫻井二見浦（夫婦岩）','fukuoka',33.6436,130.1963,'景點'],['能古島','fukuoka',33.6280,130.3060,'景點'],['海之中道海濱公園','fukuoka',33.6630,130.3600,'景點'],['志賀島','fukuoka',33.6650,130.3080,'景點'],['宮地嶽神社','fukuoka',33.7795,130.4883,'景點'],['LaLaport 福岡','fukuoka',33.5686,130.4325,'購物']];
@@ -510,7 +510,7 @@ function stopCard(s,i,sch,isPool){
 }
 function legHtml(prev,s){
  const p=[];if(s.transport)p.push(`<b>${esc(s.transport)}</b>`);if(s.move)p.push(`${+s.move} 分`);
- const k=prev?km(prev,s):null;if(k!=null&&prev.city===s.city)p.push(`直線 ${k<1?Math.round(k*1000)+' m':k.toFixed(1)+' km'}`);
+ const k=prev?km(prev,s):null;const rr=k!=null&&prev.city===s.city&&ROADMODE.has(s.transport)?RC[rkey(prev,s)]:null;if(rr)p.push(`開車約 ${rr.min} 分 · ${rr.km} km`);else if(k!=null&&prev.city===s.city)p.push(`直線 ${k<1?Math.round(k*1000)+' m':k.toFixed(1)+' km'}`);
  return p.length?`<div class="leg">${p.join(' · ')}</div>`:'<div class="leg"></div>';
 }
 function renderList(){
@@ -547,7 +547,7 @@ function onDrop(){
 }
 
 /* ---------- map (MapLibre + 自製街道圖檔) ---------- */
-const CITYBOX={sapporo:[[140.80,42.70],[141.85,43.32]],fukuoka:[[130.12,33.40],[130.70,33.82]]};
+const CITYBOX={sapporo:[[140.55,42.40],[141.85,43.32]],fukuoka:[[130.12,33.40],[130.70,33.82]]};
 const CITYCTR={sapporo:[141.3545,43.0618],fukuoka:[130.4017,33.5902]};
 const abs=p=>new URL(p,document.baseURI).href;
 let map=null,mapReady=false,proto=null;const loaded={},loading={};
@@ -588,7 +588,7 @@ function overlayLayers(){
 function b64(t){const bin=atob(t.trim());const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
 // 地圖：線上只抓畫面需要的部分；按「下載離線地圖」後整份存在手機裡
 const PMF={'sapporo-b':'sapporo-base.pmtiles','sapporo-d':'sapporo.pmtiles','fukuoka-b':'fukuoka-base.pmtiles','fukuoka-d':'fukuoka.pmtiles'};
-const MAPCACHE='jp-map-v1';const PMS={};let pmProto=null;
+const MAPCACHE='jp-map-v2';try{caches.delete('jp-map-v1')}catch(e){}const PMS={};let pmProto=null;
 class CacheSrc{constructor(url){this.url=url;this.buf=null;this.net=new pmtiles.FetchSource(url);this.ready=(async()=>{try{const c=await caches.open(MAPCACHE);const r=await c.match(url);if(r)this.buf=await r.arrayBuffer()}catch(e){}})()}
  getKey(){return this.url}
  async getBytes(o,l,sig,etag){await this.ready;if(this.buf)return {data:this.buf.slice(o,o+l)};return this.net.getBytes(o,l,sig,etag)}}
@@ -636,7 +636,7 @@ function showPlacePopup(p){
  if(!map)return;popup?.remove();
  const el=document.createElement('div');el.className='pp';
  el.innerHTML=`<b></b><small></small><button class="btn sm">加入行程</button>`;
- el.querySelector('b').textContent=p.n;el.querySelector('small').textContent=p.z||'';
+ el.querySelector('b').textContent=p.n;el.querySelector('small').textContent=[p.z,p.a].filter(Boolean).join(' · ');
  el.querySelector('button').onclick=()=>{popup.remove();openEditor(null,{name:p.n,city:mapCity,lat:+(+p.lat).toFixed(5),lng:+(+p.lng).toFixed(5),cat:guessCat(p.z),day:curDay})};
  popup=new maplibregl.Popup({offset:10,closeButton:true,maxWidth:'240px'}).setLngLat([p.lng,p.lat]).setDOMContent(el).addTo(map);
 }
@@ -659,12 +659,47 @@ function fitDay(){
 }
 let mks=[];
 function mkEl(cls,txt,name){const e=document.createElement('div');e.className='mkr '+cls;const n=document.createElement('span');n.className='dot';n.textContent=txt;e.appendChild(n);if(name){const l=document.createElement('span');l.className='lbl';l.textContent=name;e.appendChild(l)}return e}
+/* ---------- 路線：地鐵／JR／市電沿軌道，開車／計程車／巴士沿馬路 ---------- */
+const RAILMODE={'地鐵':['sub'],'JR':['jr','shin'],'市電':['tram']};
+const ROADMODE=new Set(['計程車','開車','租車','巴士']);
+const kmXY=(a,b)=>{const r=Math.PI/180,dl=(b.y-a.y)*r,dn=(b.x-a.x)*r;const x=Math.sin(dl/2)**2+Math.cos(a.y*r)*Math.cos(b.y*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const RG={},RGP={};
+function railGraph(c){if(RG[c])return RG[c];if(!RGP[c])RGP[c]=fetch(abs(c+'-rail.json')).then(r=>r.ok?r.json():[]).then(a=>{const N=new Map(),nodes=[];
+  const id=(x,y)=>{const k=x+','+y;let i=N.get(k);if(i==null){i=nodes.length;N.set(k,i);nodes.push({x,y,e:[]})}return i};
+  for(const [k,f] of a){let pv=null;for(let i=0;i<f.length;i+=2){const n=id(f[i],f[i+1]);if(pv!=null&&pv!==n){const d=kmXY(nodes[pv],nodes[n]);nodes[pv].e.push([n,d,k]);nodes[n].e.push([pv,d,k])}pv=n}}
+  RG[c]=nodes;draw();return nodes}).catch(()=>{RGP[c]=null});return null}
+function nearNode(G,p,kinds){let best=-1,bd=2.5;for(let i=0;i<G.length;i++){const n=G[i];if(!n.e.some(e=>kinds.includes(e[2])))continue;const d=kmXY(n,p);if(d<bd){bd=d;best=i}}return best}
+function dijkstra(G,a,b,kinds){const dist=new Float64Array(G.length).fill(Infinity),prev=new Int32Array(G.length).fill(-1);const h=[[0,a]];dist[a]=0;
+  const push=v=>{h.push(v);let i=h.length-1;while(i>0){const j=(i-1)>>1;if(h[j][0]<=h[i][0])break;[h[i],h[j]]=[h[j],h[i]];i=j}};
+  const pop=()=>{const t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let m=i;const L=2*i+1,Rr=L+1;if(L<h.length&&h[L][0]<h[m][0])m=L;if(Rr<h.length&&h[Rr][0]<h[m][0])m=Rr;if(m===i)break;[h[i],h[m]]=[h[m],h[i]];i=m}}return t};
+  while(h.length){const [d,u]=pop();if(u===b)break;if(d>dist[u])continue;for(const [v,w,k] of G[u].e){if(!kinds.includes(k))continue;const nd=d+w;if(nd<dist[v]){dist[v]=nd;prev[v]=u;push([nd,v])}}}
+  if(!isFinite(dist[b]))return null;const out=[];for(let u=b;u!==-1;u=prev[u])out.push([G[u].x,G[u].y]);return out.reverse()}
+const RPC=new Map();
+function railPath(c,a,b,mode){const G=railGraph(c);if(!G||!G.length)return null;const key=[c,mode,a.lng,a.lat,b.lng,b.lat].join(',');if(RPC.has(key))return RPC.get(key);
+  let res=null;for(const kinds of [RAILMODE[mode],['sub','tram','jr','shin','pvt']]){const s=nearNode(G,{x:a.lng,y:a.lat},kinds),t=nearNode(G,{x:b.lng,y:b.lat},kinds);if(s<0||t<0||s===t)continue;const p=dijkstra(G,s,t,kinds);if(p){res=[[a.lng,a.lat],...p,[b.lng,b.lat]];break}}
+  RPC.set(key,res);return res}
+const RC_KEY='jp-route-v1';let RC={};try{RC=JSON.parse(localStorage.getItem(RC_KEY)||'{}')||{}}catch(e){}
+const rq=[];let rqBusy=false;const rkey=(a,b)=>[a.lng,a.lat,b.lng,b.lat].map(v=>(+v).toFixed(5)).join(',');
+function roadPath(a,b){const k=rkey(a,b);if(RC[k]!==undefined)return RC[k]||null;if(!rq.includes(k)){rq.push(k);pump()}return null}
+async function pump(){if(rqBusy)return;rqBusy=true;let changed=false;
+  while(rq.length){const k=rq.shift();const [x1,y1,x2,y2]=k.split(',');
+   try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${x1},${y1};${x2},${y2}?overview=full&geometries=geojson`);if(!r.ok)throw new Error(r.status);const j=await r.json();const rt=j.routes&&j.routes[0];
+    RC[k]=rt?{c:rt.geometry.coordinates.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]),km:+(rt.distance/1000).toFixed(1),min:Math.round(rt.duration/60)}:0;changed=true}
+   catch(e){break}
+   if(rq.length)await new Promise(r=>setTimeout(r,1100))}
+  rqBusy=false;if(changed){try{localStorage.setItem(RC_KEY,JSON.stringify(RC))}catch(e){}draw();if(view==='plan')renderList()}}
+function legCoords(a,b){const m=b.transport;
+  if(RAILMODE[m]){const p=railPath(mapCity,a,b,m);if(p)return p}
+  if(ROADMODE.has(m)){const r=roadPath(a,b);if(r)return r.c}
+  return [[a.lng,a.lat],[b.lng,b.lat]]}
+function routeDraw(on){const f=[];for(let i=1;i<on.length;i++)f.push({type:'Feature',properties:{m:on[i].transport||''},geometry:{type:'LineString',coordinates:legCoords(on[i-1],on[i])}});
+  map.getSource('route').setData({type:'FeatureCollection',features:f})}
 function draw(){
  const list=dayStops(curDay);const other=list.filter(s=>s.city!==mapCity).length;
  $('maphint').textContent=picking?'點地圖任一處設定位置':other?`這天另有 ${other} 站在${CITY[mapCity==='sapporo'?'fukuoka':'sapporo']}，切換左上角城市查看。`:'可拖曳、縮放。點地圖上的店家或景點即可加入行程，也可以用上方搜尋。';
  if(!mapReady)return;
  const on=list.filter(s=>s.city===mapCity&&hasLL(s));const idx=new Map(list.map((s,i)=>[s.id,i+1]));
- map.getSource('route').setData({type:'FeatureCollection',features:on.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:on.map(s=>[s.lng,s.lat])}}]:[]});
+ routeDraw(on);
  mks.forEach(m=>m.remove());mks=[];
  const add=(el,s,onclick)=>{el.addEventListener('click',ev=>{ev.stopPropagation();onclick()});mks.push(new maplibregl.Marker({element:el,anchor:'left',offset:[-14,0]}).setLngLat([s.lng,s.lat]).addTo(map))};
  poolStops(mapCity).filter(hasLL).forEach(s=>add(mkEl('pool','·',s.name),s,()=>openEditor(s.id)));
@@ -676,7 +711,7 @@ document.querySelectorAll('.citysw button').forEach(b=>b.onclick=()=>{setCity(b.
 
 /* ---------- 地點搜尋 ---------- */
 const PL={};const plLoad={};
-function loadPlaces(c){if(PL[c])return Promise.resolve(PL[c]);if(!plLoad[c])plLoad[c]=fetch(abs(c+'-places.json')).then(r=>r.json()).then(a=>{PL[c]=a.map(x=>({n:String(x[0]),z:String(x[1]),lat:+x[2],lng:+x[3],c,k:norm(String(x[0]))}));return PL[c]}).catch(()=>{plLoad[c]=null;return []});return plLoad[c]}
+function loadPlaces(c){if(PL[c])return Promise.resolve(PL[c]);if(!plLoad[c])plLoad[c]=fetch(abs(c+'-places.json')).then(r=>r.json()).then(a=>{PL[c]=a.map(x=>({n:String(x[0]),z:String(x[1]),lat:+x[2],lng:+x[3],a:String(x[4]||''),c,k:norm(String(x[0]))}));return PL[c]}).catch(()=>{plLoad[c]=null;return []});return plLoad[c]}
 const TJ={'區':'区','廳':'庁','驛':'駅','站':'駅','濱':'浜','澤':'沢','櫻':'桜','舊':'旧','圖':'図','會':'会','鐵':'鉄','廣':'広','戀':'恋','溫':'温','灣':'湾','縣':'県','國':'国','學':'学','實':'実','藝':'芸','樓':'楼','豐':'豊','歲':'歳','惠':'恵','發':'発','條':'条','點':'点','號':'号','樂':'楽','傳':'伝','體':'体','氣':'気','觀':'観','覽':'覧','邊':'辺','關':'関','鄉':'郷','龍':'竜','團':'団','壽':'寿','麵':'麺','雞':'鶏','燒':'焼','寶':'宝','黑':'黒','萬':'万','醫':'医','產':'産','營':'営','臺':'台','狹':'狭','廣':'広','莊':'荘','縱':'縦','顏':'顔','龜':'亀','劍':'剣','壯':'壮','碼':'碼','濟':'済','獸':'獣','藥':'薬','書':'書','場':'場','劃':'画','畫':'画','車':'車','愛':'愛','島':'島','岡':'岡','幌':'幌','樽':'樽'};
 function norm(t){return [...String(t).toLowerCase().replace(/[\s・·（）()「」『』\-]/g,'')].map(ch=>TJ[ch]||ch).join('').replace(/駅$/,'')}
 function searchAll(q,c){
@@ -690,7 +725,7 @@ function searchAll(q,c){
 }
 function attachSearch(inp,box,city,pick){
  let t=0,sel=-1,res=[];
- const show=()=>{box.innerHTML=res.map((p,i)=>`<button type="button" class="${i===sel?'on':''}" data-i="${i}"><b>${esc(p.n)}</b><small>${esc(p.z)} · ${CITY[p.c]}</small></button>`).join('');box.hidden=!res.length};
+ const show=()=>{box.innerHTML=res.map((p,i)=>`<button type="button" class="${i===sel?'on':''}" data-i="${i}"><b>${esc(p.n)}</b><small>${esc(p.z)} · ${esc(p.a||CITY[p.c])}</small></button>`).join('');box.hidden=!res.length};
  const run=async()=>{const c=city();await loadPlaces(c);res=searchAll(inp.value,c);sel=-1;show()};
  inp.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(run,120)});
  inp.addEventListener('keydown',e=>{if(box.hidden)return;if(e.key==='ArrowDown'){sel=Math.min(res.length-1,sel+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);show();e.preventDefault()}else if(e.key==='Enter'&&sel>=0){pick(res[sel]);box.hidden=true;e.preventDefault()}else if(e.key==='Escape'){box.hidden=true}});
