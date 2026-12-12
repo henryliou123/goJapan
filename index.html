@@ -81,6 +81,13 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
 .side h2{font-size:24px;margin:0;line-height:1.2}
 .sidehead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
 .sidehead .meta{color:var(--mute);font-size:14px;width:100%}
+.dnav{display:flex;align-items:center;gap:4px}
+.dpick{display:flex;align-items:center;gap:8px;font:inherit;font-size:clamp(22px,4vw,28px);font-weight:900;color:var(--ink);background:none;border:1.5px solid var(--line);border-radius:14px;padding:6px 12px;min-height:48px;cursor:pointer}.dpick:hover{background:var(--card)}.dpick .chev{font-size:16px;color:var(--mute)}
+.iconb{font:inherit;font-size:26px;line-height:1;width:44px;height:48px;border:0;background:none;color:var(--ink);border-radius:12px;cursor:pointer}.iconb:hover{background:var(--card)}.iconb:disabled{opacity:.3;cursor:default}
+#daypick{max-width:640px;width:calc(100% - 24px);padding:20px}#daypick h3{margin:0 0 12px}
+.dpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));padding:0 0 14px}.dpgrid .day{min-width:0}
+.dfab{display:none;position:fixed;inset-inline-end:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;font:inherit;font-weight:700;font-size:16px;color:#fff;background:var(--band);border:0;border-radius:999px;padding:12px 18px;min-height:48px;box-shadow:0 10px 24px -8px #10234fcc;cursor:pointer}
+@media(max-width:900px){body.vplan .dfab{display:block}}
 .btn{border:0;background:var(--acc);color:#fff;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .btn.sm{padding:6px 12px;min-height:36px;font-size:14px}
@@ -294,7 +301,6 @@ dialog{border-radius:22px;box-shadow:0 30px 80px -20px #0008}
 
 <main class="wrap">
  <section class="view" id="v-plan">
-  <div class="days scroll" id="days" role="toolbar" aria-label="選擇日期"></div>
   <div class="plan">
    <div class="mapbox" id="mapbox">
     <div id="map" aria-label="地圖"></div>
@@ -307,7 +313,7 @@ dialog{border-radius:22px;box-shadow:0 30px 80px -20px #0008}
     <div class="maphint" id="maphint">拖曳移動、滾輪或雙指縮放。放大後會出現車站與常見景點，點一下即可加入。</div>
    </div>
    <div class="side">
-    <div class="sidehead"><h2 id="dtitle"></h2><button class="btn sm" id="add">新增景點</button><div class="meta" id="dmeta"></div></div>
+    <div class="sidehead"><div class="dnav"><button class="iconb" id="dprev" aria-label="前一天">‹</button><button class="dpick" id="dpick" aria-haspopup="dialog"><span id="dtitle"></span><span class="chev" aria-hidden="true">▾</span></button><button class="iconb" id="dnext" aria-label="後一天">›</button></div><button class="btn sm" id="add">新增景點</button><div class="meta" id="dmeta"></div></div>
     <div id="staybox"></div>
     <div class="list" id="daylist"></div>
     <div class="daytotal"><span id="dtotl">當日費用（全團）</span><span id="dtot">¥0</span></div>
@@ -376,6 +382,8 @@ dialog{border-radius:22px;box-shadow:0 30px 80px -20px #0008}
   <div class="acts"><button type="button" class="btn del" id="f-del">刪除</button><button type="button" class="btn ghost" id="f-cancel">取消</button><button type="submit" class="btn">儲存</button></div>
  </form>
 </dialog>
+<dialog id="daypick" aria-label="選擇日期"><h3>選擇日期</h3><div class="days dpgrid" id="days"></div><div class="acts"><button type="button" class="btn ghost" id="dpclose">關閉</button></div></dialog>
+<button class="dfab" id="dfab" aria-label="選擇日期"><span id="dfabt"></span>▾</button>
 <dialog id="join"><form id="jf"><h3>加入旅行</h3><p>貼上旅伴分享的連結或旅行代碼，就能一起編輯同一份行程。</p><label>旅行連結或代碼<input id="jcode" autocomplete="off" placeholder="例如 https://…?t=xxxx"></label><p class="llhint err" id="jerr"></p><div class="row"><button class="btn" type="submit">加入</button><button class="btn ghost" type="button" id="jnew">建立新的旅行</button></div></form></dialog>
 <div class="toast" id="toast"><span id="toastmsg"></span><button id="toastbtn">復原</button></div>
 
@@ -516,7 +524,7 @@ function legHtml(prev,s){
 function renderList(){
 const cont=contOn(curDay);const list=dayStops(curDay);const sch=schedule(list,dayStartOn(curDay));
  const c=cityOf(curDay);
- $('dtitle').textContent=dlab(curDay)+' '+(curDay==='2027-01-16'?'札幌 → 福岡':CITY[c]);
+ $('dtitle').textContent=dlab(curDay)+' '+(curDay==='2027-01-16'?'札幌 → 福岡':CITY[c]);$('dfabt').textContent=dlab(curDay).replace(/（.）/,'')+' ';const di=DAYS.indexOf(curDay);$('dprev').disabled=di<=0;$('dnext').disabled=di>=DAYS.length-1;
  const first=list.length?sch.get(list[0].id):null,last=list.length?sch.get(list[list.length-1].id):null;
  $('dmeta').textContent=list.length?`${list.length} 站，約 ${hm(first.st)} 到 ${hm(last.en)}。斜體時間是依前一站結束時間與交通時間自動推算。`:'這天還沒有行程。';
  $('daylist').innerHTML=list.length?list.map((s,i)=>(i?legHtml(list[i-1],s):(s.transport||s.move?legHtml(null,s):''))+stopCard(s,i,sch)).join(''):'<div class="empty">按「新增景點」，或從下方口袋名單拖曳進來</div>';
@@ -858,7 +866,12 @@ $('f-pick').onclick=()=>{picking=true;dlg.close();$('mapbox').classList.add('pic
 function endPick(){picking=false;$('mapbox').classList.remove('picking');draw();dlg.showModal()}
 $('pickcancel').onclick=e=>{e.stopPropagation();endPick()};
 $('add').onclick=()=>openEditor(null,{});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b){openEditor(b.dataset.edit)}const h=e.target.closest('[data-stay]');if(h)openStay(h.dataset.stay);if(e.target.id==='addstay')openStay(null,{});const d=e.target.closest('.day');if(d){curDay=d.dataset.d;const c=cityOf(curDay);const has=dayStops(curDay,c).length||!dayStops(curDay).length;setCity(has?c:dayStops(curDay)[0].city);renderAll()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b){openEditor(b.dataset.edit)}const h=e.target.closest('[data-stay]');if(h)openStay(h.dataset.stay);if(e.target.id==='addstay')openStay(null,{});const d=e.target.closest('.day');if(d)pickDay(d.dataset.d,true)});
+function pickDay(day,fromPicker){curDay=day;const c=cityOf(curDay);const has=dayStops(curDay,c).length||!dayStops(curDay).length;setCity(has?c:dayStops(curDay)[0].city);const dp=$('daypick');if(dp.open)dp.close();renderAll();if(fromPicker&&innerWidth<=900)document.querySelector('.sidehead')?.scrollIntoView({block:'start',behavior:'smooth'})}
+$('dpick').onclick=$('dfab').onclick=()=>{renderDays();$('daypick').showModal();document.querySelector('#days [aria-pressed=true]')?.focus()};
+$('dpclose').onclick=()=>$('daypick').close();
+$('daypick').addEventListener('click',e=>{if(e.target===$('daypick'))$('daypick').close()});
+$('dprev').onclick=()=>{const i=DAYS.indexOf(curDay);if(i>0)pickDay(DAYS[i-1])};$('dnext').onclick=()=>{const i=DAYS.indexOf(curDay);if(i<DAYS.length-1)pickDay(DAYS[i+1])};
 
 /* ---------- overview ---------- */
 function renderOverview(){
@@ -931,7 +944,7 @@ $('s-names').addEventListener('change',e=>{const i=e.target.closest('[data-n]');
 function route(){view=['plan','overview','budget'].includes(location.hash.slice(1))?location.hash.slice(1):'plan';
  document.querySelectorAll('nav.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===view)||a.dataset.v===view&&a.setAttribute('aria-current','page'));
  document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));
+ document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));document.body.classList.toggle('vplan',view==='plan');
  if(view==='plan')requestAnimationFrame(()=>{map?.resize();draw()});
  renderAll();
 }
