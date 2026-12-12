@@ -396,7 +396,7 @@ dialog{border-radius:22px;box-shadow:0 30px 80px -20px #0008}
 {
 const CITY={sapporo:'札幌',fukuoka:'福岡'};
 const CATS=['景點','餐飲','購物','溫泉','住宿','交通','其他'];
-const TRS=['','步行','地鐵','JR','市電','巴士','計程車','開車','租車','飛機','其他'];
+const TRS=['','步行','JR','開車','地鐵','捷運','飛機','其他'];
 const GZ=[
 ['新千歲機場','sapporo',42.7752,141.6923,'交通'],['札幌站','sapporo',43.0687,141.3508,'交通'],['大通公園','sapporo',43.0603,141.3480,'景點'],['札幌電視塔','sapporo',43.0611,141.3564,'景點'],['札幌市時計台','sapporo',43.0626,141.3536,'景點'],['北海道廳舊本廳舍（紅磚廳舍）','sapporo',43.0637,141.3480,'景點'],['二條市場','sapporo',43.0572,141.3577,'餐飲'],['狸小路商店街','sapporo',43.0575,141.3530,'購物'],['薄野','sapporo',43.0553,141.3532,'餐飲'],['札幌場外市場','sapporo',43.0660,141.3333,'餐飲'],['北海道大學','sapporo',43.0770,141.3410,'景點'],['札幌啤酒博物館','sapporo',43.0716,141.3689,'景點'],['白色戀人公園','sapporo',43.0888,141.2717,'景點'],['北海道神宮','sapporo',43.0543,141.3075,'景點'],['圓山動物園','sapporo',43.0510,141.3040,'景點'],['藻岩山纜車（山麓站）','sapporo',43.0363,141.3220,'景點'],['大倉山跳台競技場','sapporo',43.0503,141.2908,'景點'],['莫埃來沼公園','sapporo',43.1229,141.4289,'景點'],['札幌巨蛋','sapporo',43.0151,141.4096,'景點'],['定山溪溫泉','sapporo',42.9678,141.1625,'溫泉'],['小樽站','sapporo',43.1977,140.9937,'交通'],['小樽運河','sapporo',43.1990,141.0020,'景點'],['小樽堺町通','sapporo',43.1923,141.0045,'購物'],['小樽音樂盒堂','sapporo',43.1907,141.0058,'購物'],['北廣島 ES CON Field','sapporo',42.9896,141.5513,'景點'],['三井 Outlet Park 札幌北廣島','sapporo',42.9887,141.5569,'購物'],
 ['福岡機場（國內線）','fukuoka',33.5853,130.4507,'交通'],['福岡機場（國際線）','fukuoka',33.5845,130.4610,'交通'],['博多站','fukuoka',33.5903,130.4207,'交通'],['天神','fukuoka',33.5914,130.3989,'購物'],['中洲屋台','fukuoka',33.5918,130.4060,'餐飲'],['櫛田神社','fukuoka',33.5930,130.4106,'景點'],['博多運河城','fukuoka',33.5898,130.4110,'購物'],['柳橋連合市場','fukuoka',33.5863,130.4033,'餐飲'],['大濠公園','fukuoka',33.5862,130.3765,'景點'],['福岡城跡','fukuoka',33.5844,130.3830,'景點'],['福岡塔','fukuoka',33.5933,130.3515,'景點'],['百道濱海濱公園','fukuoka',33.5950,130.3530,'景點'],['福岡 PayPay 巨蛋','fukuoka',33.5954,130.3622,'景點'],['太宰府天滿宮','fukuoka',33.5215,130.5347,'景點'],['九州國立博物館','fukuoka',33.5183,130.5385,'景點'],['糸島 櫻井二見浦（夫婦岩）','fukuoka',33.6436,130.1963,'景點'],['能古島','fukuoka',33.6280,130.3060,'景點'],['海之中道海濱公園','fukuoka',33.6630,130.3600,'景點'],['志賀島','fukuoka',33.6650,130.3080,'景點'],['宮地嶽神社','fukuoka',33.7795,130.4883,'景點'],['LaLaport 福岡','fukuoka',33.5686,130.4325,'購物']];
@@ -497,6 +497,7 @@ function schedule(list,start){
  return out;
 }
 function km(a,b){if(a.lat==null||b.lat==null)return null;const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+const lodgeOn=d=>[...[...stops.values()].filter(s=>s.cat==='住宿'&&s.day&&(s.day===d||(s.endDay&&s.day<d&&d<s.endDay)))];
 const contOn=d=>[...stops.values()].filter(s=>s.day&&s.endDay&&s.day<d&&d<=s.endDay);
 function dayStartOn(d){const base=toMin(settings.dayStart)??540;let m=null;for(const s of contOn(d))if(s.endDay===d&&toMin(s.end)!=null)m=Math.max(m??0,toMin(s.end));return m==null?base:Math.max(base,m)}
 const hasLL=s=>typeof s.lat==='number'&&typeof s.lng==='number';
@@ -529,7 +530,7 @@ const cont=contOn(curDay);const list=dayStops(curDay);const sch=schedule(list,da
  $('dmeta').textContent=list.length?`${list.length} 站，約 ${hm(first.st)} 到 ${hm(last.en)}。斜體時間是依前一站結束時間與交通時間自動推算。`:'這天還沒有行程。';
  $('daylist').innerHTML=list.length?list.map((s,i)=>(i?legHtml(list[i-1],s):(s.transport||s.move?legHtml(null,s):''))+stopCard(s,i,sch)).join(''):'<div class="empty">按「新增景點」，或從下方口袋名單拖曳進來</div>';
  const st=stayOn(curDay);
- $('staybox').innerHTML=cont.map(s=>`<div class="stay cont"><span class="ic">續</span><div><div class="sn">延續：${esc(s.name)}</div><div class="sm2">${dlab(s.day)}${s.time?' '+esc(s.time):''} 開始 → ${dlab(s.endDay)}${s.end?' '+esc(s.end):''} 結束</div></div><button class="edit" data-edit="${esc(s.id)}">編輯</button></div>`).join('')+(st.length?st:[null]).map(h=>h?`<div class="stay"><span class="ic">宿</span><div><div class="sn">今晚住：${esc(h.name)}</div><div class="sm2">${dlab(h.checkin)}${h.inTime?' '+h.inTime:''} 入住 → ${dlab(addDays(h.checkin,+h.nights||1))}${h.outTime?' '+h.outTime:''} 退房 · 第 ${dayDiff(h.checkin,curDay)+1}/${+h.nights||1} 晚${total(h)?' · '+yen(total(h))+'（'+(modeOf(h)==='custom'?'各自設定':modeOf(h)==='split'?whoOf(h).length+' 人平分':'每人')+'）':''}</div></div><button class="edit" data-stay="${esc(h.id)}">編輯</button></div>`:(curDay===DAYS[DAYS.length-1]?'':`<div class="stay none"><span class="ic">宿</span><div><div class="sn">今晚住宿還沒設定</div></div><button class="edit" id="addstay">設定住宿</button></div>`)).join('');
+ $('staybox').innerHTML=cont.map(s=>`<div class="stay cont"><span class="ic">${esc([...(s.cat||"景點")][0])}</span><div><div class="sn">${esc(s.name)}</div><div class="sm2">${dlab(s.day)}${s.time?' '+esc(s.time):''} 開始 → ${dlab(s.endDay)}${s.end?' '+esc(s.end):''} 結束</div></div><button class="edit" data-edit="${esc(s.id)}">編輯</button></div>`).join('')+[].map(h=>h?`<div class="stay"><span class="ic">宿</span><div><div class="sn">今晚住：${esc(h.name)}</div><div class="sm2">${dlab(h.checkin)}${h.inTime?' '+h.inTime:''} 入住 → ${dlab(addDays(h.checkin,+h.nights||1))}${h.outTime?' '+h.outTime:''} 退房 · 第 ${dayDiff(h.checkin,curDay)+1}/${+h.nights||1} 晚${total(h)?' · '+yen(total(h))+'（'+(modeOf(h)==='custom'?'各自設定':modeOf(h)==='split'?whoOf(h).length+' 人平分':'每人')+'）':''}</div></div><button class="edit" data-stay="${esc(h.id)}">編輯</button></div>`:'').join('');
  const tot=dayCost(curDay);
  $('dtot').textContent=yen(tot)+'　'+twd(tot*settings.rate);
  const ll=list.filter(hasLL);
@@ -660,7 +661,6 @@ function setCity(c,fit=true){
 function fitDay(){
  if(!mapReady)return;
  const pts=dayStops(curDay,mapCity).filter(hasLL).map(s=>[s.lng,s.lat]);
- stayOn(curDay).filter(h=>h.city===mapCity&&hasLL(h)).forEach(h=>pts.push([h.lng,h.lat]));
  if(!pts.length){map.flyTo({center:CITYCTR[mapCity],zoom:12.5,duration:600});draw();return}
  const b=new maplibregl.LngLatBounds(pts[0],pts[0]);pts.forEach(p=>b.extend(p));
  map.fitBounds(b,{padding:{top:70,bottom:50,left:50,right:70},maxZoom:15.5,duration:600});draw();
@@ -668,7 +668,7 @@ function fitDay(){
 let mks=[];
 function mkEl(cls,txt,name){const e=document.createElement('div');e.className='mkr '+cls;const n=document.createElement('span');n.className='dot';n.textContent=txt;e.appendChild(n);if(name){const l=document.createElement('span');l.className='lbl';l.textContent=name;e.appendChild(l)}return e}
 /* ---------- 路線：地鐵／JR／市電沿軌道，開車／計程車／巴士沿馬路 ---------- */
-const RAILMODE={'地鐵':['sub'],'JR':['jr','shin'],'市電':['tram']};
+const RAILMODE={'地鐵':['sub'],'捷運':['sub','tram','pvt'],'JR':['jr','shin'],'市電':['tram']};
 const ROADMODE=new Set(['計程車','開車','租車','巴士']);
 const kmXY=(a,b)=>{const r=Math.PI/180,dl=(b.y-a.y)*r,dn=(b.x-a.x)*r;const x=Math.sin(dl/2)**2+Math.cos(a.y*r)*Math.cos(b.y*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 const RG={},RGP={};
@@ -711,7 +711,6 @@ function draw(){
  mks.forEach(m=>m.remove());mks=[];
  const add=(el,s,onclick)=>{el.addEventListener('click',ev=>{ev.stopPropagation();onclick()});mks.push(new maplibregl.Marker({element:el,anchor:'left',offset:[-14,0]}).setLngLat([s.lng,s.lat]).addTo(map))};
  poolStops(mapCity).filter(hasLL).forEach(s=>add(mkEl('pool','·',s.name),s,()=>openEditor(s.id)));
- stayOn(curDay).filter(h=>h.city===mapCity&&hasLL(h)).forEach(h=>add(mkEl('stayk','宿',h.name),h,()=>openStay(h.id)));
  on.forEach(s=>add(mkEl(s.id===selId?'sel':'',String(idx.get(s.id)),s.name),s,()=>{selId=s.id;draw();const c=document.querySelector(`.stop[data-id="${CSS.escape(s.id)}"]`);if(c){c.scrollIntoView({block:'nearest',behavior:'smooth'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1200)}}));
 }
 $('zin').onclick=()=>map?.zoomIn();$('zout').onclick=()=>map?.zoomOut();$('zfit').onclick=fitDay;
@@ -751,7 +750,7 @@ function fillDates(k){$('f-sd').innerHTML=(k==='stop'?'<option value="">口袋�
 $('f-sd').addEventListener('change',()=>{const sd=$('f-sd').value;if(sd&&(!$('f-ed').value||$('f-ed').value<sd||editKind==='stay'&&$('f-ed').value<=sd))$('f-ed').value=editKind==='stay'?addDays(sd,1):sd;checkTime()});
 ['f-ed','f-st','f-et'].forEach(i=>$(i).addEventListener('change',checkTime));
 // 分類選「住宿」就改成住宿（可跨日、每晚分攤）
-$('f-cat').addEventListener('change',()=>{if(editKind!=='stop'||$('f-cat').value!=='住宿')return;convertFrom=editId;editKind='stay';dlg.dataset.k='stay';$('ftitle').textContent='新增住宿';const sd=$('f-sd').value||curDay,et=$('f-et').value;fillDates('stay');$('f-sd').value=sd;$('f-ed').value=addDays(sd,1);$('f-et').value=et;checkTime()});
+$('f-cat').addEventListener('change',()=>{return;convertFrom=editId;editKind='stay';dlg.dataset.k='stay';$('ftitle').textContent='新增住宿';const sd=$('f-sd').value||curDay,et=$('f-et').value;fillDates('stay');$('f-sd').value=sd;$('f-ed').value=addDays(sd,1);$('f-et').value=et;checkTime()});
 let convertFrom=null;
 function checkTime(){const h=$('f-thint'),sd=$('f-sd').value,ed=$('f-ed').value,st=$('f-st').value,et=$('f-et').value;let e='';
  if(editKind==='stay'){if(!sd)e='請選入住日期。';else if(!ed||ed<=sd)e='退房日期要晚於入住日期。'}
@@ -790,7 +789,7 @@ function openEditor(id,pre){
  editId=id;const s=id?stops.get(id):{day:curDay,city:mapCity,cat:'景點',...pre};
  $('ftitle').textContent=id?'編輯景點':'新增景點';
  $('f-name').value=s.name||'';$('f-sd').value=s.day||'';$('f-ed').value=s.endDay||s.day||'';$('f-city').value=s.city||mapCity;$('f-cat').value=s.cat||'景點';
- $('f-st').value=s.time||'';$('f-tr').value=s.transport||'';$('f-move').value=s.move??'';$('f-et').value=s.end||(id&&s.dur?(()=>{const x=schedule(dayStops(s.day)).get(id);return x?hm(x.en):''})():'');
+ $('f-st').value=s.time||'';{const t=s.transport||'';$('f-tr').querySelectorAll('[data-old]').forEach(o=>o.remove());if(t&&!TRS.includes(t))$('f-tr').insertAdjacentHTML('beforeend',`<option data-old value="${esc(t)}">${esc(t)}</option>`);$('f-tr').value=t}$('f-move').value=s.move??'';$('f-et').value=s.end||(id&&s.dur?(()=>{const x=schedule(dayStops(s.day)).get(id);return x?hm(x.en):''})():'');
  fillCost(s);$('f-ll').value=hasLL(s)?s.lat+', '+s.lng:'';$('f-note').value=s.note||'';checkLL();checkTime();
  $('f-del').style.display=id?'':'none';
  if(!dlg.open)dlg.showModal();
@@ -878,12 +877,12 @@ function renderOverview(){
  let sum=0;const rows=DAYS.map(d=>{const l=dayStops(d);const sch=schedule(l);const t=dayCost(d);sum+=t;
   const cities=[...new Set(l.map(s=>CITY[s.city]))].join(' → ')||CITY[cityOf(d)];
   const tm=l.length?hm(sch.get(l[0].id).st)+'–'+hm(sch.get(l[l.length-1].id).en):'';
-  const h=stayOn(d).map(x=>esc(x.name)).join('、');
-  return `<tr class="city"><td><b>${dlab(d)}</b></td><td>${esc(cities)}</td><td><div class="chain">${contOn(d).map(s=>`<span>（續）${esc(s.name)}</span>`).join('')}${l.length?l.map(s=>`<span>${esc(s.name)}</span>`).join(''):'<span style="color:var(--mute)">尚未安排</span>'}</div></td><td>${tm}</td><td>${h||(d===DAYS[DAYS.length-1]?'':'<span style="color:var(--mute)">未設定</span>')}</td><td class="r">${t?yen(t):''}</td></tr>`}).join('');
+  const h=lodgeOn(d).map(x=>esc(x.name)).join('、');
+  return `<tr class="city"><td><b>${dlab(d)}</b></td><td>${esc(cities)}</td><td><div class="chain">${contOn(d).map(s=>`<span>${esc(s.name)}</span>`).join('')}${l.length?l.map(s=>`<span>${esc(s.name)}</span>`).join(''):'<span style="color:var(--mute)">尚未安排</span>'}</div></td><td>${tm}</td><td>${h}</td><td class="r">${t?yen(t):''}</td></tr>`}).join('');
  document.querySelector('#ovtable tbody').innerHTML=rows+`<tr><td><b>合計</b></td><td></td><td>${[...stops.values()].filter(s=>s.day).length} 站</td><td></td><td>${stays.size} 間住宿</td><td class="r"><b>${yen(sum)}</b></td></tr>`;
 }
 $('copytxt').onclick=async()=>{
- const txt=DAYS.map(d=>{const l=dayStops(d);const sch=schedule(l);const h=stayOn(d).map(x=>x.name).join('、');return `${dlab(d)}\n`+(l.length?l.map(s=>{const t=sch.get(s.id);const c=total(s);return `  ${hm(t.st)} ${s.name}${s.transport?`（${s.transport}${s.move?' '+s.move+'分':''}）`:''}${c?' 全團'+yen(c):''}${s.note?'｜'+s.note:''}`}).join('\n'):'  （尚未安排）')+(h?`\n  住宿：${h}`:'')}).join('\n');
+ const txt=DAYS.map(d=>{const l=dayStops(d);const sch=schedule(l);const h=lodgeOn(d).map(x=>x.name).join('、');return `${dlab(d)}\n`+(l.length?l.map(s=>{const t=sch.get(s.id);const c=total(s);return `  ${hm(t.st)} ${s.name}${s.transport?`（${s.transport}${s.move?' '+s.move+'分':''}）`:''}${c?' 全團'+yen(c):''}${s.note?'｜'+s.note:''}`}).join('\n'):'  （尚未安排）')+(h?`\n  住宿：${h}`:'')}).join('\n');
  try{await navigator.clipboard.writeText(txt);toastPlain('已複製到剪貼簿')}catch(e){toastPlain('無法複製，請改用手動選取')}
 };
 /* ---------- 匯出試算表 ---------- */
