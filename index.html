@@ -222,7 +222,7 @@ h1{font-size:clamp(36px,6vw,58px);line-height:1.02;letter-spacing:.04em}
 .status{position:relative;font-size:12px;color:#9fb1df;padding:0;margin:0}
 .statusrow{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 0 0}
 .hbtn{font:inherit;font-size:13px;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer}.hbtn:hover{background:rgba(255,255,255,.2)}
-#join{max-width:440px}#join form{display:block}#join p{color:var(--mute);font-size:14px}#join input{width:100%;margin:6px 0 12px}#join .row{display:flex;gap:8px;flex-wrap:wrap}
+#join,#pinset{max-width:440px}#join form,#pinset form{display:block}#pinset p{color:var(--mute);font-size:14px}#pinset input{width:100%;margin:6px 0 12px}#pinset .row{display:flex;gap:8px;flex-wrap:wrap}#pcur{font-size:20px!important;color:var(--ink)!important;font-weight:700}.pin{font-size:26px!important;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}#join p{color:var(--mute);font-size:14px}#join input{width:100%;margin:6px 0 12px}#join .row{display:flex;gap:8px;flex-wrap:wrap}
 nav.tabs{position:relative;gap:6px;margin-top:14px}
 nav.tabs a{border-radius:14px 14px 0 0;padding:12px 20px}
 .days{gap:10px;padding:18px 0 6px}
@@ -292,7 +292,7 @@ dialog{border-radius:22px;box-shadow:0 30px 80px -20px #0008}
    <div><p class="kicker">2027 年 1 月 12 日至 20 日 · 九天八夜 · <span id="tvn">三人同行</span> <a href="#budget" id="editnames">改名字</a></p><h1>札幌・福岡</h1></div>
    <div class="hstats" id="hstats"></div>
   </div>
-  <div class="statusrow"><div class="status" id="status">載入中…</div><button class="hbtn" id="share" hidden>分享給旅伴</button><button class="hbtn" id="offline">下載離線地圖</button></div>
+  <div class="statusrow"><div class="status" id="status">載入中…</div><button class="hbtn" id="share" hidden>旅行密碼</button><button class="hbtn" id="offline">下載離線地圖</button></div>
   <nav class="tabs" aria-label="檢視">
    <a href="#plan" data-v="plan">行程規劃</a><a href="#overview" data-v="overview">行程總覽</a><a href="#budget" data-v="budget">預算表</a>
   </nav>
@@ -384,7 +384,8 @@ dialog{border-radius:22px;box-shadow:0 30px 80px -20px #0008}
 </dialog>
 <dialog id="daypick" aria-label="選擇日期"><h3>選擇日期</h3><div class="days dpgrid" id="days"></div><div class="acts"><button type="button" class="btn ghost" id="dpclose">關閉</button></div></dialog>
 <button class="dfab" id="dfab" aria-label="選擇日期"><span id="dfabt"></span>▾</button>
-<dialog id="join"><form id="jf"><h3>加入旅行</h3><p>貼上旅伴分享的連結或旅行代碼，就能一起編輯同一份行程。</p><label>旅行連結或代碼<input id="jcode" autocomplete="off" placeholder="例如 https://…?t=xxxx"></label><p class="llhint err" id="jerr"></p><div class="row"><button class="btn" type="submit">加入</button><button class="btn ghost" type="button" id="jnew">建立新的旅行</button></div></form></dialog>
+<dialog id="join"><form id="jf"><h3>輸入旅行密碼</h3><p>輸入旅伴告訴你的 6 位數密碼，就能一起編輯同一份行程。</p><label>旅行密碼<input id="jcode" class="pin" inputmode="numeric" autocomplete="off" placeholder="000000"></label><p class="llhint err" id="jerr"></p><div class="row"><button class="btn" type="submit">加入</button><button class="btn ghost" type="button" id="jnew">建立新的旅行</button></div><p class="hint">也可以直接貼上旅伴分享的連結。</p></form></dialog>
+<dialog id="pinset"><form id="pf"><h3>旅行密碼</h3><p id="pcur"></p><p>旅伴打開網站、輸入這組 6 位數密碼就能加入。要改密碼的話在下面輸入新的。</p><label>新密碼<input id="pcode" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000"></label><p class="llhint err" id="perr"></p><div class="row"><button class="btn" type="submit">儲存密碼</button><button class="btn ghost" type="button" id="pcopy">複製網站連結</button><button class="btn ghost" type="button" id="pcancel">關閉</button></div></form></dialog>
 <div class="toast" id="toast"><span id="toastmsg"></span><button id="toastbtn">復原</button></div>
 
 <script src="vendor/Sortable.min.js"></script>
@@ -438,20 +439,37 @@ function tripCode(){const u=new URL(location.href);let c=u.searchParams.get('t')
  if(okCode(c)){try{localStorage.setItem(TK,c)}catch(e){}u.searchParams.delete('t');history.replaceState(null,'',u.pathname+u.search+u.hash);return c}
  try{c=localStorage.getItem(TK)}catch(e){c=null}return okCode(c)?c:null}
 function newCode(){const a=new Uint8Array(18);crypto.getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function fsStore(code){if(!firebase.apps.length)firebase.initializeApp(FBCFG);const fs=firebase.firestore();try{fs.settings({experimentalForceLongPolling:true,merge:true})}catch(e){}try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}const base='trips/'+code+'/';return {collection:p=>fs.collection(base+p),doc:p=>fs.doc(base+p)}}
+function fsDb(){if(!firebase.apps.length)firebase.initializeApp(FBCFG);const fs=firebase.firestore();if(!fsDb.done){fsDb.done=1;try{fs.settings({experimentalForceLongPolling:true,merge:true})}catch(e){}try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}}return fs}
+// 6 位數密碼 → 雜湊後的位置，裡面記著真正的旅行代碼
+const PSALT='gojapan-2027-pin:';
+async function pinId(pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(PSALT+pin));return 'p'+[...new Uint8Array(b)].slice(0,20).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function fsStore(code){const fs=fsDb();const base='trips/'+code+'/';return {collection:p=>fs.collection(base+p),doc:p=>fs.doc(base+p)}}
 const shareURL=()=>location.origin+location.pathname+'?t='+TRIP;
 function showJoin(){mode='local';note('還沒加入旅行');renderAll();const d=$('join');if(!d.open)d.showModal();setTimeout(()=>$('jcode').focus(),50)}
-$('jf').addEventListener('submit',e=>{e.preventDefault();const v=$('jcode').value.trim();let c=v;try{c=new URL(v).searchParams.get('t')||v}catch(_){}
- if(!okCode(c)){$('jerr').textContent='⚠ 看不懂這個連結或代碼，請確認是完整複製旅伴傳來的連結。';return}
+$('jf').addEventListener('submit',async e=>{e.preventDefault();const v=$('jcode').value.trim().replace(/\s/g,'');$('jerr').textContent='';
+ if(/^\d{6}$/.test(v)){try{const snap=await fsDb().doc('trips/'+await pinId(v)+'/meta/link').get({source:'server'});const t=snap.exists?snap.data().trip:'';
+   if(!okCode(t)){$('jerr').textContent='⚠ 找不到這組密碼的旅行，請再確認一次。';return}
+   try{localStorage.setItem(TK,t)}catch(_){}location.reload()}catch(err){console.error(err);$('jerr').textContent='⚠ 連不上網路，請稍後再試。'}return}
+ let c=v;try{c=new URL(v).searchParams.get('t')||v}catch(_){}
+ if(!okCode(c)){$('jerr').textContent='⚠ 請輸入 6 位數字的密碼。';return}
  try{localStorage.setItem(TK,c)}catch(_){}location.reload()});
-$('jnew').onclick=()=>{try{localStorage.setItem(TK,newCode())}catch(_){}location.reload()};
-$('share').onclick=async()=>{const url=shareURL();
- try{if(navigator.share){await navigator.share({title:'札幌・福岡行程',text:'一起編輯我們的札幌・福岡行程：',url});return}}catch(e){if(e&&e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(url);toastPlain('連結已複製，傳給旅伴就能一起編輯')}catch(e){toastPlain('分享連結：'+url)}};
+$('jnew').onclick=()=>{try{localStorage.setItem(TK,newCode());localStorage.setItem('jp-ask-pin','1')}catch(_){}location.reload()};
+function openPin(){$('pcur').textContent=settings.pin?'目前密碼：'+settings.pin:'還沒設定密碼';$('pcode').value='';$('perr').textContent='';const d=$('pinset');if(!d.open)d.showModal()}
+$('share').onclick=openPin;
+$('pcancel').onclick=()=>$('pinset').close();
+$('pf').addEventListener('submit',async e=>{e.preventDefault();const v=$('pcode').value.trim();if(!/^\d{6}$/.test(v)){$('perr').textContent='⚠ 請輸入 6 位數字。';return}
+ if(v===settings.pin){$('pinset').close();return}
+ try{const fs=fsDb();const ref=fs.doc('trips/'+await pinId(v)+'/meta/link');const snap=await ref.get({source:'server'});const t=snap.exists?snap.data().trip:'';
+  if(t&&t!==TRIP){$('perr').textContent='⚠ 這組密碼已經有別的旅行在用，請換一組。';return}
+  await ref.set({trip:TRIP});const old=settings.pin;if(old){try{await fs.doc('trips/'+await pinId(old)+'/meta/link').set({trip:''})}catch(_){}}
+  saveSettings({pin:v});$('pinset').close();toastPlain('旅行密碼已設定為 '+v)}
+ catch(err){console.error(err);$('perr').textContent='⚠ 儲存失敗，請確認有網路後再試。'}});
+$('pcopy').onclick=async()=>{const url=location.origin+location.pathname;
+ try{await navigator.clipboard.writeText(url);toastPlain('網站連結已複製，旅伴打開後輸入密碼即可')}catch(e){toastPlain('網站連結：'+url)}};
 async function init(){
  lsLoad();
  TRIP=tripCode();if(!TRIP){showJoin();return}
- $('share').hidden=false;
+ $('share').hidden=false;try{if(localStorage.getItem('jp-ask-pin')){localStorage.removeItem('jp-ask-pin');setTimeout(openPin,1500)}}catch(e){}
  const to=setTimeout(()=>{if(mode==='loading'){mode='offline';note('目前離線：可以照常修改，連上網路後會自動同步');renderAll()}},10000);
  let db=null;try{db=window.firebase?fsStore(TRIP):null}catch(e){console.error(e)}
  if(!db){clearTimeout(to);mode='local';note('雲端元件載入失敗：資料只存在這台裝置');renderAll();return}

@@ -1,5 +1,5 @@
 // 讓網頁在沒有網路時也能打開
-const C='jp-shell-v5';
+const C='jp-shell-v6';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','vendor/maplibre-gl.js','vendor/maplibre-gl.css','vendor/pmtiles.js','vendor/Sortable.min.js','vendor/firebase-app-compat.js','vendor/firebase-firestore-compat.js','glyphs.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('jp-shell-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
