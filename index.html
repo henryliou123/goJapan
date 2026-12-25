@@ -200,8 +200,13 @@ fieldset.costbox legend{font-size:13px;color:var(--mute);padding:0 4px}
 .mkr.stayk .dot{background:#10234f;border-radius:8px}
 .mkr .lbl{font-size:13px;font-weight:700;color:#202124;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;pointer-events:none}
 .mkr.pool .lbl{color:#2b6fd6;font-weight:500}
-.pp b{display:block;font-size:15px;color:#202124}.pp small{display:block;color:#5f6368;margin-bottom:8px}
-.maplibregl-popup-content{border-radius:12px;padding:12px 14px;font-family:inherit}
+.pp b{display:block;font-size:16px;line-height:1.35;color:#202124;padding-inline-end:24px}.pp small{display:block;font-size:13px;color:#5f6368;margin:2px 0 8px}
+.pp p{margin:0 0 8px;font-size:14px;line-height:1.6;color:#202124;white-space:pre-line;overflow-wrap:anywhere}.pp p.memo{color:#5f6368;font-size:13px}
+.pp .txt{max-height:min(24vh,220px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+.pp .ppa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:4px}.pp .ppa .btn{min-height:44px}.pp .ppa a{color:#1a5fd0;font-size:14px;padding:10px 0}
+.maplibregl-popup{z-index:3}
+.maplibregl-popup-content{color-scheme:light;border-radius:14px;padding:12px 14px;font-family:inherit;box-shadow:0 10px 30px -8px #0006}
+.maplibregl-popup-close-button{width:40px;height:40px;font-size:22px;color:#5f6368;border-radius:0 14px 0 0}
 .maplibregl-ctrl-attrib{font-size:10px}
 @media(max-width:700px){.mtop{right:60px}.msearch{flex-basis:100%;max-width:none}}
 svg .hit{fill:transparent!important;stroke:none!important;opacity:1!important}
@@ -393,6 +398,7 @@ dialog{border-radius:22px;box-shadow:0 30px 80px -20px #0008}
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="vendor/maplibre-gl.js"></script>
+<script src="intro.js"></script>
 <script>
 {
 const CITY={sapporo:'札幌',fukuoka:'福岡'};
@@ -659,16 +665,41 @@ function initMap(){
  map.on('mouseenter',mapCity+'-poi',()=>map.getCanvas().style.cursor='pointer');
 }
 let popup=null;
-function showPlacePopup(p){
+const gmapURL=p=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+' '+p.lat+','+p.lng)}`;
+// 地圖上的簡介卡片。p：{name,lat,lng}，sub：名稱下方小字，btn：主要按鈕文字，act：按下後要做的事
+function showPopup(p,{sub,memo,empty,btn,act,offset}){
  if(!map)return;popup?.remove();
+ const intro=introOf(p);
  const el=document.createElement('div');el.className='pp';
- el.innerHTML=`<b></b><small></small><button class="btn sm">加入行程</button>`;
- el.querySelector('b').textContent=p.n;el.querySelector('small').textContent=[p.z,p.a].filter(Boolean).join(' · ');
- el.querySelector('button').onclick=()=>{popup.remove();openEditor(null,{name:p.n,city:mapCity,lat:+(+p.lat).toFixed(5),lng:+(+p.lng).toFixed(5),cat:guessCat(p.z),day:curDay})};
- popup=new maplibregl.Popup({offset:10,closeButton:true,maxWidth:'240px'}).setLngLat([p.lng,p.lat]).setDOMContent(el).addTo(map);
+ el.innerHTML=`<b>${esc(p.name)}</b><small>${esc(sub)}</small><div class="txt">${intro?`<p>${esc(intro)}</p>`:''}${memo?`<p${intro?' class="memo"':''}>${intro?'備註：':''}${esc(memo)}</p>`:''}${!intro&&!memo&&empty?`<p class="memo">${esc(empty)}</p>`:''}</div><div class="ppa"><button type="button" class="btn sm">${esc(btn)}</button><a href="${esc(gmapURL(p))}" target="_blank" rel="noopener">Google 地圖</a></div>`;
+ el.querySelector('button').onclick=()=>{popup?.remove();act()};
+ const pp=popup=new maplibregl.Popup({offset,closeButton:true,focusAfterOpen:false,maxWidth:'min(300px, calc(100vw - 48px))'}).setLngLat([p.lng,p.lat]).setDOMContent(el).addTo(map);
+ pp.on('close',()=>{if(popup===pp)popup=null});
+ revealPopup(pp);
+}
+// 卡片超出地圖或被上方搜尋列蓋住時，把地圖移過去一點
+function revealPopup(pp){
+ const m=map.getContainer().getBoundingClientRect(),c=pp.getElement().getBoundingClientRect(),g=10;
+ const top=document.querySelector('.mtop').getBoundingClientRect().bottom+g;
+ const right=$('zin').getBoundingClientRect().left-g;
+ let dx=0,dy=0;
+ if(c.right>right)dx=c.right-right;if(c.left-dx<m.left+g)dx=c.left-m.left-g;
+ if(c.bottom>m.bottom-g)dy=c.bottom-m.bottom+g;if(c.top-dy<top)dy=c.top-top;
+ if(dx||dy)map.panBy([dx,dy],{duration:300});
+}
+function showPlacePopup(p){
+ showPopup({name:p.n,lat:+p.lat,lng:+p.lng},{sub:[p.z,p.a].filter(Boolean).join(' · '),btn:'加入行程',offset:10,
+  act:()=>openEditor(null,{name:p.n,city:mapCity,lat:+(+p.lat).toFixed(5),lng:+(+p.lng).toFixed(5),cat:guessCat(p.z),day:curDay})});
+}
+function showStopPopup(s){
+ let when='口袋名單';
+ if(s.day){const x=schedule(dayStops(s.day),dayStartOn(s.day)).get(s.id);when=dlab(s.day)+(x?' '+hm(x.st)+(x.en>x.st?'–'+hm(x.en):''):'')}
+ showPopup(s,{sub:(s.cat||'景點')+' · '+when,memo:s.note,empty:'還沒有簡介。按「編輯」在備註寫幾句，就會顯示在這裡。',btn:'編輯',offset:20,
+  act:()=>{if(stops.has(s.id))openEditor(s.id)}});
 }
 const guessCat=z=>CATS.includes(z)?z:({'車站':'交通','機場':'交通','巴士站':'交通','交通':'交通','碼頭':'交通','飯店':'住宿','住宿':'住宿','餐廳':'餐飲','小吃':'餐飲','咖啡':'餐飲','酒吧':'餐飲','速食':'餐飲','拉麵':'餐飲','壽司':'餐飲','日料':'餐飲','甜點':'餐飲','麵包':'餐飲','市場':'餐飲','溫泉':'溫泉','澡堂':'溫泉','購物':'購物','購物中心':'購物','百貨':'購物','服飾':'購物','電器':'購物','藥妝':'購物','折扣':'購物','伴手禮':'購物','禮品':'購物','書店':'購物','食品':'購物','超商':'購物'})[z]||'景點';
 function setCity(c,fit=true){
+ popup?.remove();
  mapCity=c;
  document.querySelectorAll('.citysw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));
  $('legend').innerHTML=(c==='sapporo'?[['#2e9b55','地鐵南北線'],['#f08a00','地鐵東西線'],['#1b78c8','地鐵東豐線'],['#a0825a','市電']]:[['#f08a00','地鐵機場線'],['#1b78c8','地鐵箱崎線'],['#2e9b55','地鐵七隈線'],['#b4762c','西鐵']]).map(([k,n])=>`<span><i style="background:${k}"></i>${n}</span>`).join('')+'<span><i class="jr"></i>JR</span><span><i style="background:#d6336c"></i>當日路線</span>';
@@ -681,7 +712,7 @@ function fitDay(){
  const pts=dayStops(curDay,mapCity).filter(hasLL).map(s=>[s.lng,s.lat]);
  if(!pts.length){map.flyTo({center:CITYCTR[mapCity],zoom:12.5,duration:600});draw();return}
  const b=new maplibregl.LngLatBounds(pts[0],pts[0]);pts.forEach(p=>b.extend(p));
- map.fitBounds(b,{padding:{top:70,bottom:50,left:50,right:70},maxZoom:15.5,duration:600});draw();
+ map.fitBounds(b,{padding:{top:document.querySelector('.mtop').offsetHeight+34,bottom:$('maphint').offsetHeight+30,left:50,right:70},maxZoom:15.5,duration:600});draw();
 }
 let mks=[];
 function mkEl(cls,txt,name){const e=document.createElement('div');e.className='mkr '+cls;const n=document.createElement('span');n.className='dot';n.textContent=txt;e.appendChild(n);if(name){const l=document.createElement('span');l.className='lbl';l.textContent=name;e.appendChild(l)}return e}
@@ -722,14 +753,14 @@ function routeDraw(on){const f=[];for(let i=1;i<on.length;i++)f.push({type:'Feat
   map.getSource('route').setData({type:'FeatureCollection',features:f})}
 function draw(){
  const list=dayStops(curDay);const other=list.filter(s=>s.city!==mapCity).length;
- $('maphint').textContent=picking?'點地圖任一處設定位置':other?`這天另有 ${other} 站在${CITY[mapCity==='sapporo'?'fukuoka':'sapporo']}，切換左上角城市查看。`:'可拖曳、縮放。點地圖上的店家或景點即可加入行程，也可以用上方搜尋。';
+ $('maphint').textContent=picking?'點地圖任一處設定位置':other?`這天另有 ${other} 站在${CITY[mapCity==='sapporo'?'fukuoka':'sapporo']}，切換左上角城市查看。`:'可拖曳、縮放。點景點或店家看簡介、加入行程，也可以用上方搜尋。';
  if(!mapReady)return;
  const on=list.filter(s=>s.city===mapCity&&hasLL(s));const idx=new Map(list.map((s,i)=>[s.id,i+1]));
  routeDraw(on);
  mks.forEach(m=>m.remove());mks=[];
- const add=(el,s,onclick)=>{el.addEventListener('click',ev=>{ev.stopPropagation();onclick()});mks.push(new maplibregl.Marker({element:el,anchor:'left',offset:[-14,0]}).setLngLat([s.lng,s.lat]).addTo(map))};
- poolStops(mapCity).filter(hasLL).forEach(s=>add(mkEl('pool','·',s.name),s,()=>openEditor(s.id)));
- on.forEach(s=>add(mkEl(s.id===selId?'sel':'',String(idx.get(s.id)),s.name),s,()=>{selId=s.id;draw();const c=document.querySelector(`.stop[data-id="${CSS.escape(s.id)}"]`);if(c){c.scrollIntoView({block:'nearest',behavior:'smooth'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1200)}}));
+ const add=(el,s,onclick)=>{el.addEventListener('click',ev=>{if(picking)return;ev.stopPropagation();onclick()});mks.push(new maplibregl.Marker({element:el,anchor:'left',offset:[-14,0]}).setLngLat([s.lng,s.lat]).addTo(map))};
+ poolStops(mapCity).filter(hasLL).forEach(s=>add(mkEl('pool','·',s.name),s,()=>showStopPopup(s)));
+ on.forEach(s=>add(mkEl(s.id===selId?'sel':'',String(idx.get(s.id)),s.name),s,()=>{selId=s.id;draw();showStopPopup(s);const c=document.querySelector(`.stop[data-id="${CSS.escape(s.id)}"]`);if(c){if(innerWidth>860)c.scrollIntoView({block:'nearest',behavior:'smooth'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1200)}}));
 }
 $('zin').onclick=()=>map?.zoomIn();$('zout').onclick=()=>map?.zoomOut();$('zfit').onclick=fitDay;
 document.querySelectorAll('.citysw button').forEach(b=>b.onclick=()=>{setCity(b.dataset.c);renderList()});
@@ -879,7 +910,7 @@ $('f-del').onclick=()=>{if(editKind==='stay'){const h=stays.get(editId);if(!h)re
  const s=stops.get(editId);if(!s)return;lastDel={k:'stop',v:s};delStop(editId);dlg.close();renderAll();toast(`已刪除「${s.name}」`)};
 function toast(t){$('toastmsg').textContent=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),6000)}
 $('toastbtn').onclick=()=>{if(lastDel){(lastDel.k==='stay'?saveStay:saveStop)(lastDel.v);lastDel=null;renderAll()}$('toast').classList.remove('on')};
-$('f-pick').onclick=()=>{picking=true;dlg.close();$('mapbox').classList.add('picking');if(view!=='plan')location.hash='plan';$('mapbox').scrollIntoView({block:'nearest'});draw()};
+$('f-pick').onclick=()=>{popup?.remove();picking=true;dlg.close();$('mapbox').classList.add('picking');if(view!=='plan')location.hash='plan';$('mapbox').scrollIntoView({block:'nearest'});draw()};
 function endPick(){picking=false;$('mapbox').classList.remove('picking');draw();dlg.showModal()}
 $('pickcancel').onclick=e=>{e.stopPropagation();endPick()};
 $('add').onclick=()=>openEditor(null,{});
