@@ -309,7 +309,7 @@ dialog{border-radius:22px;box-shadow:0 30px 80px -20px #0008}
   <div class="plan">
    <div class="mapbox" id="mapbox">
     <div id="map" aria-label="地圖"></div>
-    <div class="mtop"><div class="citysw" role="group" aria-label="地圖城市"><button data-c="sapporo">札幌</button><button data-c="fukuoka">福岡</button></div>
+    <div class="mtop"><div class="citysw" role="group" aria-label="地圖城市"><button data-c="sapporo">札幌</button><button id="toarea">旭川・富良野</button><button data-c="fukuoka">福岡</button></div>
      <div class="msearch"><input id="msq" type="search" placeholder="搜尋景點、店家、車站" autocomplete="off" aria-label="搜尋地點"><div class="sugg" id="msugg" hidden></div></div></div>
     <div class="maploading" id="maploading">地圖載入中…</div>
     <div class="mapctl"><button id="zin" aria-label="放大">+</button><button id="zout" aria-label="縮小">−</button><button id="zfit" aria-label="縮放到當日行程" title="縮放到當日行程">⤢</button></div>
@@ -367,7 +367,7 @@ dialog{border-radius:22px;box-shadow:0 30px 80px -20px #0008}
   <label class="w"><span class="os">開始</span><span class="oh">入住</span><span class="dt"><select id="f-sd"></select><input id="f-st" type="time" aria-label="開始時間"></span></label>
   <label class="w"><span class="os">結束</span><span class="oh">退房</span><span class="dt"><select id="f-ed"></select><input id="f-et" type="time" aria-label="結束時間"></span></label>
   <span class="w llhint" id="f-thint" aria-live="polite"></span>
-  <label>城市<select id="f-city"><option value="sapporo">札幌</option><option value="fukuoka">福岡</option></select></label>
+  <label>城市<select id="f-city"><option value="sapporo">札幌（含旭川、美瑛、富良野）</option><option value="fukuoka">福岡</option></select></label>
   <label class="os">分類<select id="f-cat"></select></label>
   <label class="os">前往方式<select id="f-tr"></select></label>
   <label class="os">交通時間（分鐘）<input id="f-move" type="number" min="0" step="5" inputmode="numeric"></label>
@@ -406,6 +406,7 @@ const CATS=['景點','餐飲','購物','溫泉','住宿','交通','其他'];
 const TRS=['','步行','JR','開車','地鐵','捷運','計程車','接駁車','飛機','其他'];
 const GZ=[
 ['新千歲機場','sapporo',42.7752,141.6923,'交通'],['札幌站','sapporo',43.0687,141.3508,'交通'],['大通公園','sapporo',43.0603,141.3480,'景點'],['札幌電視塔','sapporo',43.0611,141.3564,'景點'],['札幌市時計台','sapporo',43.0626,141.3536,'景點'],['北海道廳舊本廳舍（紅磚廳舍）','sapporo',43.0637,141.3480,'景點'],['二條市場','sapporo',43.0572,141.3577,'餐飲'],['狸小路商店街','sapporo',43.0575,141.3530,'購物'],['薄野','sapporo',43.0553,141.3532,'餐飲'],['札幌場外市場','sapporo',43.0660,141.3333,'餐飲'],['北海道大學','sapporo',43.0770,141.3410,'景點'],['札幌啤酒博物館','sapporo',43.0716,141.3689,'景點'],['白色戀人公園','sapporo',43.0888,141.2717,'景點'],['北海道神宮','sapporo',43.0543,141.3075,'景點'],['圓山動物園','sapporo',43.0510,141.3040,'景點'],['藻岩山纜車（山麓站）','sapporo',43.0363,141.3220,'景點'],['大倉山跳台競技場','sapporo',43.0503,141.2908,'景點'],['莫埃來沼公園','sapporo',43.1229,141.4289,'景點'],['札幌巨蛋','sapporo',43.0151,141.4096,'景點'],['定山溪溫泉','sapporo',42.9678,141.1625,'溫泉'],['小樽站','sapporo',43.1977,140.9937,'交通'],['小樽運河','sapporo',43.1990,141.0020,'景點'],['小樽堺町通','sapporo',43.1923,141.0045,'購物'],['小樽音樂盒堂','sapporo',43.1907,141.0058,'購物'],['北廣島 ES CON Field','sapporo',42.9896,141.5513,'景點'],['三井 Outlet Park 札幌北廣島','sapporo',42.9887,141.5569,'購物'],
+['旭川站','sapporo',43.7628,142.3583,'交通'],['旭川機場','sapporo',43.6708,142.4541,'交通'],['旭山動物園','sapporo',43.7686,142.4759,'景點'],['旭川平和通買物公園','sapporo',43.7677,142.3601,'購物'],['AEON Mall 旭川站前','sapporo',43.7638,142.3574,'購物'],['旭川拉麵村','sapporo',43.7817,142.4141,'餐飲'],['常磐公園','sapporo',43.7753,142.3579,'景點'],['旭川市科學館','sapporo',43.7563,142.3704,'景點'],['三浦綾子記念文學館','sapporo',43.7537,142.3482,'景點'],['男山酒造資料館','sapporo',43.7961,142.4094,'景點'],['上野農場','sapporo',43.8083,142.4855,'景點'],['神威滑雪場','sapporo',43.7047,142.1870,'景點'],['神居古潭','sapporo',43.7329,142.2021,'景點'],['旭岳纜車（山麓站）','sapporo',43.6531,142.7989,'景點'],['層雲峽溫泉','sapporo',43.7261,142.9482,'溫泉'],['黑岳纜車（層雲峽站）','sapporo',43.7240,142.9470,'景點'],['美瑛站','sapporo',43.5910,142.4612,'交通'],['白金青池','sapporo',43.4935,142.6141,'景點'],['白鬚瀑布','sapporo',43.4746,142.6392,'景點'],['道之驛 白金 Birke','sapporo',43.5031,142.5973,'購物'],['四季彩之丘','sapporo',43.5281,142.4660,'景點'],['新榮之丘展望公園','sapporo',43.5578,142.4591,'景點'],['三愛之丘展望公園','sapporo',43.5569,142.4784,'景點'],['北西之丘展望公園','sapporo',43.6049,142.4580,'景點'],['聖誕樹之木','sapporo',43.5544,142.4443,'景點'],['七星之樹','sapporo',43.6288,142.4314,'景點'],['親子之樹','sapporo',43.6194,142.4349,'景點'],['Mild Seven 之丘','sapporo',43.5978,142.4288,'景點'],['十勝岳望岳台','sapporo',43.4478,142.6498,'景點'],['富良野站','sapporo',43.3469,142.3917,'交通'],['富田農場','sapporo',43.4187,142.4275,'景點'],['森林精靈露台','sapporo',43.3222,142.3550,'購物'],['新富良野王子大飯店','sapporo',43.3232,142.3540,'住宿'],['富良野滑雪場（纜車站）','sapporo',43.3255,142.3534,'景點'],['富良野起司工房','sapporo',43.3207,142.3772,'景點'],['Furano Marche','sapporo',43.3424,142.3866,'購物'],['富良野葡萄酒工廠','sapporo',43.3586,142.3737,'景點'],['日之出公園','sapporo',43.4640,142.4825,'景點'],['吹上溫泉 白銀莊','sapporo',43.4315,142.6416,'溫泉'],['十勝岳溫泉 凌雲閣','sapporo',43.4136,142.6428,'溫泉'],['TOMAMU 站','sapporo',43.0562,142.6111,'交通'],['星野 TOMAMU 雲海平台纜車','sapporo',43.0650,142.6233,'景點'],
 ['福岡機場（國內線）','fukuoka',33.5853,130.4507,'交通'],['福岡機場（國際線）','fukuoka',33.5845,130.4610,'交通'],['博多站','fukuoka',33.5903,130.4207,'交通'],['天神','fukuoka',33.5914,130.3989,'購物'],['中洲屋台','fukuoka',33.5918,130.4060,'餐飲'],['櫛田神社','fukuoka',33.5930,130.4106,'景點'],['博多運河城','fukuoka',33.5898,130.4110,'購物'],['柳橋連合市場','fukuoka',33.5863,130.4033,'餐飲'],['大濠公園','fukuoka',33.5862,130.3765,'景點'],['福岡城跡','fukuoka',33.5844,130.3830,'景點'],['福岡塔','fukuoka',33.5933,130.3515,'景點'],['百道濱海濱公園','fukuoka',33.5950,130.3530,'景點'],['福岡 PayPay 巨蛋','fukuoka',33.5954,130.3622,'景點'],['太宰府天滿宮','fukuoka',33.5215,130.5347,'景點'],['九州國立博物館','fukuoka',33.5183,130.5385,'景點'],['糸島 櫻井二見浦（夫婦岩）','fukuoka',33.6436,130.1963,'景點'],['能古島','fukuoka',33.6280,130.3060,'景點'],['海之中道海濱公園','fukuoka',33.6630,130.3600,'景點'],['志賀島','fukuoka',33.6650,130.3080,'景點'],['宮地嶽神社','fukuoka',33.7795,130.4883,'景點'],['LaLaport 福岡','fukuoka',33.5686,130.4325,'購物']];
 const DAYS=[];for(let d=12;d<=20;d++)DAYS.push('2027-01-'+String(d).padStart(2,'0'));
 const WD='日一二三四五六';
@@ -580,7 +581,9 @@ function onDrop(){
 }
 
 /* ---------- map (MapLibre + 自製街道圖檔) ---------- */
-const CITYBOX={sapporo:[[140.55,42.40],[141.85,43.32]],fukuoka:[[130.12,33.40],[130.70,33.82]]};
+const CITYBOX={sapporo:[[140.55,42.40],[143.00,43.95]],fukuoka:[[130.12,33.40],[130.70,33.82]]};
+// 札幌地圖裡的旭川、美瑛、富良野一帶，用按鈕直接跳過去
+const AREABOX=[[142.30,43.33],[142.66,43.79]];
 const CITYCTR={sapporo:[141.3545,43.0618],fukuoka:[130.4017,33.5902]};
 const abs=p=>new URL(p,document.baseURI).href;
 let map=null,mapReady=false,proto=null;const loaded={},loading={};
@@ -621,7 +624,7 @@ function overlayLayers(){
 function b64(t){const bin=atob(t.trim());const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
 // 地圖：線上只抓畫面需要的部分；按「下載離線地圖」後整份存在手機裡
 const PMF={'sapporo-b':'sapporo-base.pmtiles','sapporo-d':'sapporo.pmtiles','fukuoka-b':'fukuoka-base.pmtiles','fukuoka-d':'fukuoka.pmtiles'};
-const MAPCACHE='jp-map-v2';try{caches.delete('jp-map-v1')}catch(e){}const PMS={};let pmProto=null;
+const MAPCACHE='jp-map-v3';try{caches.delete('jp-map-v1');caches.delete('jp-map-v2')}catch(e){}const PMS={};let pmProto=null;
 class CacheSrc{constructor(url){this.url=url;this.buf=null;this.net=new pmtiles.FetchSource(url);this.ready=(async()=>{try{const c=await caches.open(MAPCACHE);const r=await c.match(url);if(r)this.buf=await r.arrayBuffer()}catch(e){}})()}
  getKey(){return this.url}
  async getBytes(o,l,sig,etag){await this.ready;if(this.buf)return {data:this.buf.slice(o,o+l)};return this.net.getBytes(o,l,sig,etag)}}
@@ -763,7 +766,10 @@ function draw(){
  on.forEach(s=>add(mkEl(s.id===selId?'sel':'',String(idx.get(s.id)),s.name),s,()=>{selId=s.id;draw();showStopPopup(s);const c=document.querySelector(`.stop[data-id="${CSS.escape(s.id)}"]`);if(c){if(innerWidth>860)c.scrollIntoView({block:'nearest',behavior:'smooth'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1200)}}));
 }
 $('zin').onclick=()=>map?.zoomIn();$('zout').onclick=()=>map?.zoomOut();$('zfit').onclick=fitDay;
-document.querySelectorAll('.citysw button').forEach(b=>b.onclick=()=>{setCity(b.dataset.c);renderList()});
+document.querySelectorAll('.citysw button[data-c]').forEach(b=>b.onclick=()=>{setCity(b.dataset.c);renderList()});
+$('toarea').onclick=()=>{setCity('sapporo',false);renderList();document.querySelectorAll('.citysw button').forEach(b=>b.setAttribute('aria-pressed',b.id==='toarea'));
+ if(!map)return;const cam=map.cameraForBounds(AREABOX,{padding:{top:document.querySelector('.mtop').offsetHeight+24,bottom:$('maphint').offsetHeight+20,left:20,right:60}});
+ map.flyTo({center:cam.center,zoom:Math.max(8,cam.zoom),duration:600})};
 
 /* ---------- 地點搜尋 ---------- */
 const PL={};const plLoad={};
@@ -884,7 +890,7 @@ function checkLL(){
  const p=parseLL($('f-ll').value),h=$('f-llhint');$('f-ll').classList.toggle('bad',!!p.err);
  if(p.empty){h.textContent='沒有座標的話不會顯示在地圖上。';h.className='llhint';return true}
  if(p.err){h.textContent='⚠ '+p.err;h.className='llhint err';return false}
- if(!p.city){h.textContent=`⚠ 已讀到座標 ${p.lat}, ${p.lng}，但不在札幌或福岡的地圖範圍內，存檔後地圖上看不到。`;h.className='llhint warn';return true}
+ if(!p.city){h.textContent=`⚠ 已讀到座標 ${p.lat}, ${p.lng}，但不在北海道中部或福岡的地圖範圍內，存檔後地圖上看不到。`;h.className='llhint warn';return true}
  if($('f-city').value!==p.city)$('f-city').value=p.city;
  h.textContent=`✓ 已定位：${CITY[p.city]}（${p.lat}, ${p.lng}）`;h.className='llhint ok';return true;
 }

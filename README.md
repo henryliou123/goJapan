@@ -4,6 +4,6 @@
 
 - `index.html`：整個網頁
 - `intro.js`：地圖上點開景點時顯示的簡介
-- `*.pmtiles`：札幌、福岡街道圖（Overture Maps、OpenStreetMap、國土數值情報），用 HTTP Range 只讀需要的部分
+- `*.pmtiles`：札幌（含旭川、美瑛、富良野）、福岡街道圖（Overture Maps、OpenStreetMap、國土數值情報），用 HTTP Range 只讀需要的部分
 - `vendor/`：MapLibre GL、PMTiles、Firebase、SortableJS、SheetJS
 - `sw.js`：離線快取
